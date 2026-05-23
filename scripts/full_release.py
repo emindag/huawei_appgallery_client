@@ -1,24 +1,15 @@
 import sys
 import os
-import yaml
-import requests
 
 sys.path.append(os.path.join(os.path.dirname(__file__), '..'))
-from common.huawei_auth import get_token
+from common.huawei_auth import get_session, build_api_headers, PHASED_RELEASE_URL, REQUEST_TIMEOUT
 
-def load_config():
-    with open(os.path.join(os.path.dirname(__file__), "../config/config.yaml")) as f:
-        return yaml.safe_load(f)
+import requests
 
 def update_full_released(token, client_id, app_id):
-    print("Updating release percentage to 100%...")
-    url = f"https://connect-api.cloud.huawei.com/api/publish/v2/phased-release?appId={app_id}&releaseType=1"
-    headers = {
-        "Content-Type": "application/json",
-        "Authorization": f"Bearer {token}",
-        "client_id": client_id
-    }
-    response = requests.put(url, headers=headers)
+    url = f"{PHASED_RELEASE_URL}?appId={app_id}&releaseType=1"
+    headers = build_api_headers(token, client_id)
+    response = requests.put(url, headers=headers, timeout=REQUEST_TIMEOUT)
     if response.status_code == 200:
         print(f"✅ {app_id} release set to 100%")
     else:
@@ -27,16 +18,7 @@ def update_full_released(token, client_id, app_id):
         sys.exit(1)
 
 def main():
-    config = load_config()
-    client_id = config["client_id"]
-    client_secret = config["client_secret"]
-    app_id = config["app_id"]
-
-    token = get_token(client_id, client_secret)
-    if token is None:
-        print("Cannot retrieve token, please check credentials.")
-        sys.exit(1)
-
+    token, client_id, app_id = get_session()
     update_full_released(token, client_id, app_id)
 
 if __name__ == "__main__":
